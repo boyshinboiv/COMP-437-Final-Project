@@ -98,8 +98,24 @@ public sealed class KnightCombat : MonoBehaviour
     {
         Vector3 center = transform.position + Vector3.up * 0.9f;
         struck.Clear();
+        Physics.SyncTransforms();
+        GiantSkeletonPart closestPart = null;
+        float bestDistance = float.PositiveInfinity;
         foreach (var other in Physics.OverlapSphere(center, swordReach, ~0, QueryTriggerInteraction.Collide))
         {
+            if (other.TryGetComponent<GiantSkeletonPart>(out var part))
+            {
+                Vector3 contact = other.ClosestPoint(center) - center;
+                Vector3 horizontal = Vector3.ProjectOnPlane(contact, Vector3.up);
+                if (horizontal.sqrMagnitude > 0.0001f && Vector3.Angle(transform.forward, horizontal) > 60f) continue;
+                float distance = (part.transform.position - (center + transform.forward * 0.85f)).sqrMagnitude;
+                if (distance < bestDistance)
+                {
+                    closestPart = part;
+                    bestDistance = distance;
+                }
+                continue;
+            }
             var receiver = other.GetComponentInParent<DamageReceiver>();
             if (receiver == null || receiver.transform.IsChildOf(transform) || struck.Contains(receiver)) continue;
 
@@ -110,6 +126,7 @@ public sealed class KnightCombat : MonoBehaviour
             struck.Add(receiver);
             receiver.TakeHit(swordDamage, transform.position);
         }
+        if (closestPart != null) closestPart.Hit(swordDamage, transform.position);
     }
 
     public void UpdatePose()
