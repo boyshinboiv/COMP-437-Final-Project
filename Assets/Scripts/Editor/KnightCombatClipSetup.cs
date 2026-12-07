@@ -112,7 +112,7 @@ internal static class KnightCombatClipSetup
             bone.rotation = Quaternion.FromToRotation(current, desired) * bone.rotation;
     }
 
-    private static void SetRotations(AnimationClip clip, Transform root, Transform bone,
+    internal static void SetRotations(AnimationClip clip, Transform root, Transform bone,
         int[] frames, Quaternion[] rotations)
     {
         string path = AnimationUtility.CalculateTransformPath(bone, root);
