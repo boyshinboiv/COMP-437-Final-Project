@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Draw filled and empty hearts with the same outline so missing health stays visible.
+[RequireComponent(typeof(CanvasRenderer))]
 public sealed class KnightHeart : MaskableGraphic
 {
     private bool full = true;

@@ -12,9 +12,11 @@ public sealed class KnightLife : MonoBehaviour
     private Renderer[] visuals;
     private MaterialPropertyBlock[] original;
     private MaterialPropertyBlock tint;
-    private Canvas canvas;
+    [SerializeField] private Canvas canvas;
+    private bool ownsCanvas;
     private KnightHeart[] hearts;
     private bool tinted, retrying;
+    private bool checkVictory, won;
     private float hitTime;
 
     private void Awake()
@@ -39,8 +41,14 @@ public sealed class KnightLife : MonoBehaviour
 
     private void Start()
     {
+        if (canvas != null)
+        {
+            hearts = canvas.GetComponentsInChildren<KnightHeart>();
+            return;
+        }
         var hud = new GameObject("Knight HUD", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        hud.transform.SetParent(transform, false);
+        SceneManager.MoveGameObjectToScene(hud, gameObject.scene);
+        ownsCanvas = true;
         canvas = hud.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 50;
@@ -58,6 +66,11 @@ public sealed class KnightLife : MonoBehaviour
         }
     }
 
+    private void OnDestroy()
+    {
+        if (ownsCanvas && canvas != null) Destroy(canvas.gameObject);
+    }
+
     private void Update()
     {
         for (int i = 0; i < hearts.Length; i++) hearts[i].Full = i < health.HitPoints;
@@ -69,11 +82,48 @@ public sealed class KnightLife : MonoBehaviour
         hitTime = Time.time;
         SetTint(true);
         if (health.HitPoints > 0) return;
+        DisableControls();
+        StartCoroutine(Fall());
+    }
+
+    internal void EnemyDefeated() => checkVictory = true;
+
+    private void LateUpdate()
+    {
+        if (!checkVictory) return;
+        checkVictory = false;
+        if (won || health.HitPoints == 0) return;
+        var scene = gameObject.scene;
+        foreach (var enemy in FindObjectsByType<SkeletonEnemy>(FindObjectsSortMode.None))
+            if (enemy.gameObject.scene == scene && !enemy.IsDefeated) return;
+        foreach (var boss in FindObjectsByType<GiantSkeletonBoss>(FindObjectsSortMode.None))
+            if (boss.gameObject.scene == scene && !boss.IsDefeated) return;
+
+        won = true;
+        DisableControls();
+        GetComponentInChildren<Animator>().SetFloat("Speed", 0f);
+        var panel = MakeRect("Victory Screen", canvas.transform, Vector2.zero, Vector2.zero, Vector2.zero);
+        panel.anchorMax = Vector2.one;
+        panel.offsetMin = panel.offsetMax = Vector2.zero;
+        panel.gameObject.AddComponent<Image>().color = new Color32(18, 14, 22, 210);
+        var heading = MakeRect("Victory Title", panel, new Vector2(0.5f, 0.55f), Vector2.zero, new Vector2(360f, 80f));
+        var title = heading.gameObject.AddComponent<Text>();
+        title.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        title.text = "You won!";
+        title.fontSize = 54;
+        title.fontStyle = FontStyle.Bold;
+        title.alignment = TextAnchor.MiddleCenter;
+        title.color = new Color32(255, 226, 160, 255);
+        title.raycastTarget = false;
+        ShowRestartButton(panel, "Play Again", 0.42f);
+    }
+
+    private void DisableControls()
+    {
         GetComponent<KnightMovement>().enabled = false;
         GetComponent<KnightCombat>().enabled = false;
         GetComponent<KnightInteraction>().enabled = false;
         GetComponent<CharacterController>().enabled = false;
-        StartCoroutine(Fall());
     }
 
     private void SetTint(bool active)
@@ -112,24 +162,24 @@ public sealed class KnightLife : MonoBehaviour
             model.position = feet + Vector3.up * (0.18f * t);
             yield return null;
         }
-        ShowRetry();
+        ShowRestartButton(canvas.transform, "Retry", 0.32f);
     }
 
-    private void ShowRetry()
+    private void ShowRestartButton(Transform parent, string caption, float height)
     {
         if (EventSystem.current == null)
         {
             var events = new GameObject("Retry Input", typeof(EventSystem), typeof(InputSystemUIInputModule));
             events.transform.SetParent(canvas.transform, false);
         }
-        var rect = MakeRect("Retry", canvas.transform, new Vector2(0.5f, 0.32f), Vector2.zero, new Vector2(178f, 52f));
+        var rect = MakeRect(caption, parent, new Vector2(0.5f, height), Vector2.zero, new Vector2(178f, 52f));
         var background = rect.gameObject.AddComponent<Image>();
         background.color = new Color32(58, 38, 47, 248);
         var button = rect.gameObject.AddComponent<Button>();
         button.targetGraphic = background;
         var label = MakeRect("Label", rect, Vector2.one * 0.5f, Vector2.zero, rect.sizeDelta).gameObject.AddComponent<Text>();
         label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        label.text = "Retry";
+        label.text = caption;
         label.fontSize = 26;
         label.alignment = TextAnchor.MiddleCenter;
         label.raycastTarget = false;
@@ -141,7 +191,7 @@ public sealed class KnightLife : MonoBehaviour
     {
         if (retrying) return;
         retrying = true;
-        SceneManager.LoadScene(gameObject.scene.buildIndex);
+        SkeletonSlayerMenu.RestartLevel(gameObject.scene);
     }
 
     private static RectTransform MakeRect(string label, Transform parent, Vector2 anchor, Vector2 offset, Vector2 size)

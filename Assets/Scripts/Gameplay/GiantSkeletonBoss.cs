@@ -206,6 +206,8 @@ public sealed class GiantSkeletonBoss : MonoBehaviour
             bossAudio.PlayOneShot(clip);
     }
 
+    public bool IsDefeated => skull != null && skull.Broken;
+
     internal void PartBroken(GiantSkeletonPart part, Vector3 attacker)
     {
         
@@ -216,6 +218,7 @@ public sealed class GiantSkeletonBoss : MonoBehaviour
             foreach (var piece in torso) Scatter(piece, attacker);
             animator.enabled = false;
             enabled = false;
+            if (knight != null) knight.GetComponent<KnightLife>()?.EnemyDefeated();
         }
         else if ((part == sides[activeSide].arm && attack == Attack.Slam) ||
                  (part == sides[activeSide].leg && attack == Attack.Stomp) || Exposed)

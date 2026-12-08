@@ -237,6 +237,8 @@ public sealed class SkeletonEnemy : MonoBehaviour
         }
     }
 
+    public bool IsDefeated => health != null && health.HitPoints == 0;
+
     public void Collapse()
     {
         if (skeletonDeath != null)
@@ -257,6 +259,7 @@ public sealed class SkeletonEnemy : MonoBehaviour
 
             visuals[i] = SkeletonDebris.Scatter(source, transform, away, scatterSpeed, playerBody, otherPieces, fallenMeshes, tint);
         }
+        if (knight != null) knight.GetComponent<KnightLife>()?.EnemyDefeated();
     }
 
     private readonly List<Collider> otherPieces = new List<Collider>();
