@@ -39,6 +39,7 @@ public sealed class GiantSkeletonPart : MonoBehaviour
     {
         if (Broken || !Target.enabled || damage <= 0) return;
         Health = Mathf.Max(0, Health - damage);
+        boss.PlayHitSound(this);
         for (int i = 0; i < pieces.Length; i++)
         {
             pieces[i].GetPropertyBlock(tint);

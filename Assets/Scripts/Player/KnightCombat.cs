@@ -10,6 +10,9 @@ public sealed class KnightCombat : MonoBehaviour
     [SerializeField, Min(1)] private int swordDamage = 1;
     [SerializeField] private Animator animator;
 
+    [SerializeField] private AudioSource combatAudio;
+    [SerializeField] private AudioClip swordSwing;
+
     private InputAction attack;
     private InputAction block;
     private float swingStarted;
@@ -84,6 +87,9 @@ public sealed class KnightCombat : MonoBehaviour
             swinging = true;
             hitChecked = false;
             swingStarted = Time.time;
+
+            if (combatAudio != null && swordSwing != null)
+                combatAudio.PlayOneShot(swordSwing);
         }
     }
 

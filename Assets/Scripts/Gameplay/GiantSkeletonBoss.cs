@@ -10,6 +10,10 @@ public sealed class GiantSkeletonBoss : MonoBehaviour
     [SerializeField, Min(1)] private float arenaRadius = 8f;
     [SerializeField] private Animator animator;
 
+    [SerializeField] private AudioClip bossHit;
+    [SerializeField] private AudioClip bossDeath;
+    private AudioSource bossAudio;
+
     private sealed class Side
     {
         public Transform fist, knee, foot;
@@ -43,6 +47,7 @@ public sealed class GiantSkeletonBoss : MonoBehaviour
         attackLayer = animator.GetLayerIndex("Boss Attacks");
         home = transform.position;
         body = GetComponent<CharacterController>();
+        bossAudio = GetComponent<AudioSource>();
         properties = new MaterialPropertyBlock();
         var hierarchy = animator.GetComponentsInChildren<Transform>();
         var visuals = animator.GetComponentsInChildren<Renderer>();
@@ -192,8 +197,19 @@ public sealed class GiantSkeletonBoss : MonoBehaviour
         return piece;
     }
 
+    internal void PlayHitSound(GiantSkeletonPart part)
+    {
+        bool defeated = part == skull && part.Broken;
+        AudioClip clip = defeated ? bossDeath : bossHit;
+
+        if (bossAudio != null && clip != null)
+            bossAudio.PlayOneShot(clip);
+    }
+
     internal void PartBroken(GiantSkeletonPart part, Vector3 attacker)
     {
+        
+
         if (part == skull)
         {
             body.enabled = false;

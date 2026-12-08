@@ -19,6 +19,10 @@ public sealed class SkeletonEnemy : MonoBehaviour
     [SerializeField, Min(0f)] private float scatterSpeed = 3.2f;
     [SerializeField, Min(0f)] private float flashDuration = 0.13f;
 
+    [SerializeField] private AudioClip skeletonHit;
+    [SerializeField] private AudioClip skeletonDeath;
+    private AudioSource skeletonAudio;
+
     private enum Phase { Moving, Swing, Recoil }
     private Phase phase;
     private NavMeshAgent agent;
@@ -46,6 +50,7 @@ public sealed class SkeletonEnemy : MonoBehaviour
         agent = GetComponent<NavMeshAgent>();
         body = GetComponent<CharacterController>();
         health = GetComponent<DamageReceiver>();
+        skeletonAudio = GetComponent<AudioSource>();
         visuals = GetComponentsInChildren<Renderer>();
         originalColors = new MaterialPropertyBlock[visuals.Length];
         for (int i = 0; i < visuals.Length; i++)
@@ -201,6 +206,8 @@ public sealed class SkeletonEnemy : MonoBehaviour
     public void AlertOnHit()
     {
         alerted = true;
+        if (health.HitPoints > 0 && skeletonAudio != null && skeletonHit != null)
+            skeletonAudio.PlayOneShot(skeletonHit);
         if (flash != null) StopCoroutine(flash);
         SetHurtTint(true);
         flash = StartCoroutine(ClearFlash());
@@ -232,6 +239,8 @@ public sealed class SkeletonEnemy : MonoBehaviour
 
     public void Collapse()
     {
+        if (skeletonDeath != null)
+            AudioSource.PlayClipAtPoint(skeletonDeath, transform.position);
         enabled = false;
         agent.enabled = false;
         body.enabled = false;
